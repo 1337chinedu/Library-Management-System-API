@@ -1,4 +1,6 @@
 const express = require("express");
+const dotenv = require("dotenv");
+dotenv.config();
 require("./db")
 const UserRoute = require("./routes/userRoute")
 
