@@ -12,7 +12,7 @@ router.post("/api/user/login", loginUser)
 
 router.get("/api/user/profile/:id", authenticate, getUser)
 
-router.get("/api/users", authenticate, getAllUsers)
+router.get("/api/users", getAllUsers)
 
 
 module.exports = router;
