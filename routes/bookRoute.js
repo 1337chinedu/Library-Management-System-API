@@ -6,7 +6,7 @@ const { authenticate } = require("../middlewares/authentication");
 const { authorize } = require("../middlewares/authorization");
 const upload = require("../middlewares/multer");
 
-// Public routes
+
 router.get("/api/books", getAllBooks);
 router.get("/api/books/:id", getOneBook);
 

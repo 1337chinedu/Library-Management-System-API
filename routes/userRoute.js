@@ -6,13 +6,13 @@ const {authenticate} = require("../middlewares/authentication")
 const {authorize} = require("../middlewares/authorization")
 
 
-router.post("/api/user/register", createUser)
-router.post("/api/user/verify", verifyEmail )
-router.post("/api/user/login", loginUser)
+router.post("/api/users/register", createUser)
+router.post("/api/users/verify", verifyEmail )
+router.post("/api/users/login", loginUser)
 
-router.get("/api/user/profile/:id", authenticate, getUser)
+router.get("/api/users/profile/:id", authenticate, getUser)
 
-router.get("/api/users", getAllUsers)
+router.get("/api/users", authorize("librarian", "admin"), getAllUsers)
 
 
 module.exports = router;

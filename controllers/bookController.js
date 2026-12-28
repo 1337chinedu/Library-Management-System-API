@@ -1,5 +1,5 @@
 const bookModel = require("../models/bookModel");
-const cloudinary = require("../config/cloudinary");
+const cloudinary = require("../helper/cloudinary");
 
 // Helper function to upload a file buffer to Cloudinary
 const uploadToCloudinary = (fileBuffer) => {
@@ -15,7 +15,8 @@ const uploadToCloudinary = (fileBuffer) => {
   });
 };
 
-// 1. Add a book (POST /api/books) - Librarian/Admin
+
+
 exports.createBook = async (req, res) => {
   try {
     const { title, author, category, totalCopies } = req.body;
