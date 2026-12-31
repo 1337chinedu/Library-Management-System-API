@@ -161,3 +161,35 @@ exports.getAllBorrowings = async (req, res) => {
     });
   }
 };
+
+
+
+
+
+// Get only overdue borrowings (GET /api/borrowings/overdue) - Librarian/Admin
+exports.getOverdueBorrowings = async (req, res) => {
+  try {
+    // First, mark any newly expired "borrowed" records as "overdue"
+    await borrowModel.updateMany(
+      { status: "borrowed", dueDate: { $lt: new Date() } },
+      { status: "overdue" }
+    );
+
+    // Fetch only records with status "overdue"
+    const overdueBooks = await borrowModel
+      .find({ status: "overdue" })
+      .populate("user", "firstName lastName email")
+      .populate("book", "title author category");
+
+    res.status(200).json({
+      message: "Overdue borrowing records retrieved successfully.",
+      count: overdueBooks.length,
+      data: overdueBooks
+    });
+  } catch (err) {
+    res.status(500).json({
+      message: "Failed to retrieve overdue books.",
+      error: err.message
+    });
+  }
+};

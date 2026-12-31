@@ -110,7 +110,7 @@ exports.getUser = async (req, res) => {
   try {
     const userId = req.params.id;
 
-    const data = await userModel.findById(userId)
+    const data = await userModel.findById(userId).select("-password");
 
     if (!data) {
       return res.status(404).json({
@@ -132,7 +132,7 @@ exports.getUser = async (req, res) => {
 
 exports.getAllUsers = async (req, res) => {
   try {
-    const data = await userModel.find()
+    const data = await userModel.find().select("-password");
 
     res.status(200).json({
       message: "User Records retrieved...",
@@ -142,8 +142,8 @@ exports.getAllUsers = async (req, res) => {
     res.status(500).json({ message: "Verification failed", error: err.message });
     
   }
-
 }
+
 
 
 
@@ -164,6 +164,16 @@ exports.loginUser = async (req, res) => {
     if (!user.isVerified) {
       return res.status(403).json({ message: "Please verify your email before logging in." });
     }
+
+
+    if (user.status === "suspended") {
+      return res.status(403).json({
+        message:
+          "Your account has been suspended. Please contact the library admin.",
+      });
+    }
+
+
 
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
@@ -186,5 +196,169 @@ exports.loginUser = async (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ message: "Login failed", error: err.message });
+  }
+};
+
+
+
+
+
+
+
+
+
+
+exports.getMyProfile = async (req, res) => {
+  try {
+    
+    const user = await userModel.findById(req.user._id).select("-password");
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found."
+      });
+    }
+
+    res.status(200).json({
+      message: "Profile retrieved successfully.",
+      data: user
+    });
+  } catch (err) {
+    res.status(500).json({
+      message: "Failed to retrieve profile.",
+      error: err.message
+    });
+  }
+};
+
+
+
+exports.updateMyProfile = async (req, res) => {
+  try {
+    const user = await userModel.findById(req.user._id);
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found."
+      });
+    }
+
+    // Only allow updating safe personal fields (block role or status changes!)
+    if (req.body.firstName) {
+      user.firstName = req.body.firstName;
+    }
+
+    if (req.body.lastName) {
+      user.lastName = req.body.lastName;
+    }
+
+  
+    if (req.body.password) {
+      user.password = await bcrypt.hash(req.body.password, 10);
+    }
+
+    await user.save();
+
+    // Hide password before sending response
+    user.password = undefined;
+
+    res.status(200).json({
+      message: "Profile updated successfully.",
+      data: user
+    });
+  } catch (err) {
+    res.status(500).json({
+      message: "Failed to update profile.",
+      error: err.message
+    });
+  }
+};
+
+
+
+// 3. Suspend or activate a member - Admin only
+exports.updateUserStatus = async (req, res) => {
+  try {
+    const userId = req.params.id;
+    const { status } = req.body;
+
+    if (!status || !["active", "suspended"].includes(status)) {
+      return res.status(400).json({
+        message: "Please provide a valid status: 'active' or 'suspended'."
+      });
+    }
+
+    const user = await userModel.findById(userId).select("-password");
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found."
+      });
+    }
+
+    // Prevent an admin from accidentally suspending themselves
+    if (user._id.toString() === req.user._id.toString()) {
+      return res.status(400).json({
+        message: "You cannot change your own account status."
+      });
+    }
+
+    user.status = status;
+    await user.save();
+
+    res.status(200).json({
+      message: `User account is now ${status}.`,
+      data: user
+    });
+  } catch (err) {
+    res.status(500).json({
+      message: "Failed to update user status.",
+      error: err.message
+    });
+  }
+};
+
+
+
+
+
+// Change a user's role (PATCH /api/users/:id/role) - Admin only
+exports.updateUserRole = async (req, res) => {
+  try {
+    const userId = req.params.id;
+    const { role } = req.body;
+
+    if (!role || !["user", "librarian", "admin"].includes(role)) {
+      return res.status(400).json({
+        message: "Please provide a valid role: 'user', 'librarian', or 'admin'."
+      });
+    }
+
+    const user = await userModel.findById(userId).select("-password");
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found."
+      });
+    }
+
+    // Prevent admin from changing their own role by mistake
+    if (user._id.toString() === req.user._id.toString()) {
+      return res.status(400).json({
+        message: "You cannot change your own role."
+      });
+    }
+
+    user.role = role;
+    await user.save();
+
+    res.status(200).json({
+      message: `User role updated to ${role}.`,
+      data: user
+    });
+  } catch (err) {
+    res.status(500).json({
+      message: "Failed to update user role.",
+      error: err.message
+    });
   }
 };

@@ -1,18 +1,41 @@
 const router = require("express").Router();
 
-const { createUser, verifyEmail, getUser, getAllUsers, loginUser } = require("../controllers/userController");
+const {
+  createUser,
+  verifyEmail,
+  loginUser,
+  getMyProfile,
+  updateMyProfile,
+  getAllUsers,
+  getUser,
+  updateUserStatus,
+  updateUserRole
+} = require("../controllers/userController");
 
-const {authenticate} = require("../middlewares/authentication")
-const {authorize} = require("../middlewares/authorization")
+const { authenticate } = require("../middlewares/authentication");
+const { authorize } = require("../middlewares/authorization");
 
+// Public auth routes
+router.post("/api/users/register", createUser);
+router.post("/api/users/verify", verifyEmail);
+router.post("/api/users/login", loginUser);
 
-router.post("/api/users/register", createUser)
-router.post("/api/users/verify", verifyEmail )
-router.post("/api/users/login", loginUser)
+// Logged-in user profile routes 
+router.get("/api/users/profile", authenticate, getMyProfile);
+router.patch("/api/users/profile", authenticate, updateMyProfile);
 
-router.get("/api/users/profile/:id", authenticate, getUser)
+// Admin member management routes
+router.get(
+  "/api/users",
+  authenticate,
+  authorize("librarian", "admin"),
+  getAllUsers,
+);
+router.get("/api/users/:id", authenticate, authorize("librarian", "admin"), getUser);
+router.patch("/api/users/:id/status", authenticate, authorize("librarian", "admin"), updateUserStatus );
 
-router.get("/api/users", authorize("librarian", "admin"), getAllUsers)
+router.patch("/api/users/:id/role", authenticate, authorize("admin"), updateUserRole);
+
 
 
 module.exports = router;

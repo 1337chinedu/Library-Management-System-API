@@ -1,6 +1,6 @@
 const router = require("express").Router();
 
-const { borrowBook, getMyBorrowings, returnBook, getAllBorrowings } = require("../controllers/borrowingController");
+const { borrowBook, getMyBorrowings, returnBook, getAllBorrowings, getOverdueBorrowings } = require("../controllers/borrowingController");
 
 const { authenticate } = require("../middlewares/authentication");
 const { authorize } = require("../middlewares/authorization");
@@ -12,6 +12,8 @@ router.patch("/api/borrowings/:id/return", authenticate, returnBook);
 
 // Librarian / Admin only
 router.get("/api/borrowings", authenticate, authorize("librarian", "admin"), getAllBorrowings );
+router.get("/api/borrowings/overdue", authenticate, authorize("librarian", "admin"), getOverdueBorrowings);
+
 
 
 module.exports = router;
